@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dostlar Apartmanı — Aidat ve Gider Takibi</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1e2a38; --muted:#64748b;
+    --line:#e2e8f0; --accent:#1d4ed8; --accent-soft:#dbeafe;
+    --ok:#16a34a; --ok-soft:#dcfce7; --bad:#dc2626; --bad-soft:#fee2e2;
+    --warn:#b45309; --warn-soft:#fef3c7;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5;}
+  header{background:linear-gradient(135deg,#1e3a8a,#1d4ed8); color:#fff; padding:18px 20px;}
+  header .top{display:flex; flex-wrap:wrap; align-items:center; gap:12px; max-width:1100px; margin:0 auto;}
+  header h1{font-size:1.35rem; font-weight:700; flex:1 1 auto;}
+  header h1 small{display:block; font-size:.8rem; font-weight:400; opacity:.85;}
+  .toolbar{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+  .toolbar select{padding:6px 10px; border-radius:8px; border:none; font-size:.9rem;}
+  .btn{background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.4);
+       padding:6px 12px; border-radius:8px; cursor:pointer; font-size:.85rem;}
+  .btn:hover{background:rgba(255,255,255,.28);}
+  .btn.primary{background:#fff; color:var(--accent); border-color:#fff; font-weight:600;}
+  #roBanner{display:none; background:var(--warn-soft); color:var(--warn); text-align:center;
+            padding:8px 14px; font-size:.9rem; font-weight:600; border-bottom:1px solid #fde68a;}
+  nav{background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5;
+      overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  nav .tabs{display:flex; max-width:1100px; margin:0 auto; white-space:nowrap;}
+  nav button{background:none; border:none; padding:12px 16px; font-size:.9rem; cursor:pointer;
+             color:var(--muted); border-bottom:3px solid transparent; font-weight:600;}
+  nav button.active{color:var(--accent); border-bottom-color:var(--accent);}
+  main{max-width:1100px; margin:0 auto; padding:18px 14px 60px;}
+  section.tab{display:none;}
+  section.tab.active{display:block;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px;}
+  .card h2{font-size:1.05rem; margin-bottom:4px;}
+  .card p.desc{font-size:.85rem; color:var(--muted); margin-bottom:12px;}
+  .cards-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:16px;}
+  .stat{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px;}
+  .stat .lbl{font-size:.78rem; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.02em;}
+  .stat .val{font-size:1.3rem; font-weight:700; margin-top:4px;}
+  .stat .val.ok{color:var(--ok);} .stat .val.accent{color:var(--accent);}
+  .tblwrap{overflow-x:auto;}
+  table{border-collapse:collapse; width:100%; font-size:.88rem;}
+  th,td{border:1px solid var(--line); padding:7px 9px; text-align:left; white-space:nowrap;}
+  th{background:#f1f5f9; font-weight:700;}
+  td.num,th.num{text-align:right;}
+  tr.total td{font-weight:700; background:#f8fafc;}
+  input[type=text],input[type=number]{width:100%; min-width:70px; border:1px solid var(--line); border-radius:6px;
+      padding:5px 7px; font-size:.88rem; font-family:inherit; background:#fffbeb;}
+  input[type=number]{text-align:right;}
+  input:disabled{background:transparent; border-color:transparent; color:var(--ink);}
+  .icon-btn{background:var(--bad-soft); color:var(--bad); border:none; border-radius:6px;
+            padding:4px 9px; cursor:pointer; font-size:.85rem;}
+  .add-btn{background:var(--accent-soft); color:var(--accent); border:none; border-radius:8px;
+           padding:8px 14px; cursor:pointer; font-weight:600; font-size:.88rem; margin-top:10px;}
+  .pay{cursor:pointer; text-align:center; font-weight:600; user-select:none;}
+  .pay.yes{background:var(--ok-soft); color:var(--ok);}
+  .pay.no{background:var(--bad-soft); color:var(--bad);}
+  body.readonly .pay{cursor:default;}
+  .legal h3{font-size:.98rem; margin:16px 0 6px; color:var(--accent);}
+  .legal p{font-size:.88rem; margin-bottom:8px; color:#334155;}
+  .note{font-size:.8rem; color:var(--muted); margin-top:8px;}
+  footer{text-align:center; font-size:.78rem; color:var(--muted); padding:20px;}
+  @media(max-width:600px){ header h1{font-size:1.1rem;} .stat .val{font-size:1.1rem;} }
+</style>
+</head>
+<body>
+
+<div id="roBanner">🔒 Salt okunur paylaşım kopyası — <span id="roDate"></span> itibarıyla günceldir. Değişiklik yapılamaz.</div>
+
+<header>
+  <div class="top">
+    <h1>Dostlar Apartmanı<small>Aidat ve Gider Takip Sistemi</small></h1>
+    <div class="toolbar" id="toolbar">
+      <select id="yearSel" title="Yıl seçimi"></select>
+      <button class="btn primary" id="shareBtn" title="Maliklere göndermek için güncel verilerle salt okunur kopya indirir">📤 Paylaşım Kopyası İndir</button>
+      <button class="btn" id="exportBtn" title="Verileri JSON dosyası olarak yedekler">Yedekle</button>
+      <button class="btn" id="importBtn" title="JSON yedeğini geri yükler">Geri Yükle</button>
+      <input type="file" id="importFile" accept=".json" style="display:none">
+    </div>
+  </div>
+</header>
+
+<nav><div class="tabs" id="tabs">
+  <button data-tab="ozet" class="active">Özet</button>
+  <button data-tab="giderler">Aylık Giderler</button>
+  <button data-tab="bakim">Bakım-Onarım</button>
+  <button data-tab="aidat">Aidat Hesabı</button>
+  <button data-tab="odeme">Ödeme Takibi</button>
+  <button data-tab="daireler">Daireler</button>
+  <button data-tab="yasal">Yasal Bilgiler</button>
+</div></nav>
+
+<main>
+  <section class="tab active" id="tab-ozet">
+    <div class="cards-grid" id="statCards"></div>
+    <div class="card">
+      <h2>Şeffaflık Notu</h2>
+      <p class="desc" style="margin-bottom:0">Bu uygulamadaki tüm gider kalemleri, aidat hesabı ve tahsilat durumu tüm maliklerin görüşüne açıktır. Aidat, aylık ortak giderler ile yıllık bakım-onarım giderlerinin daire sayısına eşit bölünmesiyle otomatik hesaplanır — elle belirlenmez.</p>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-giderler">
+    <div class="card">
+      <h2>Aylık Ortak Giderler</h2>
+      <p class="desc">Sarı hücrelere aylık gider tutarlarını TL olarak giriniz. Toplamlar otomatik hesaplanır.</p>
+      <div class="tblwrap"><table id="expTable"></table></div>
+      <button class="add-btn" id="addCatBtn">+ Gider Kalemi Ekle</button>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-bakim">
+    <div class="card">
+      <h2>Bakım-Onarım Giderleri</h2>
+      <p class="desc">Düzenli aylık ödeme olmayan, bakım-onarım sonucu ortaya çıkan gider kalemlerini giriniz. Toplam, aidat hesabına 12 aya bölünerek yansıtılır.</p>
+      <div class="tblwrap"><table id="maintTable"></table></div>
+      <button class="add-btn" id="addMaintBtn">+ Kalem Ekle</button>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-aidat">
+    <div class="card">
+      <h2>Aylık Aidat Hesaplama</h2>
+      <p class="desc">Bu sayfa tamamen otomatik hesaplanır: (Aylık gider toplamı + Bakım-onarım yıllık toplamının 1/12'si) ÷ Daire sayısı.</p>
+      <div class="tblwrap"><table id="aidatTable"></table></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-odeme">
+    <div class="card">
+      <h2>Aidat Ödeme Takibi</h2>
+      <p class="desc" id="payDesc">Hücreye tıklayarak Ödendi ✓ / Ödenmedi ✗ durumunu değiştirin. Toplamlar o ayın aidat tutarına göre otomatik hesaplanır.</p>
+      <div class="tblwrap"><table id="payTable"></table></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-daireler">
+    <div class="card">
+      <h2>Daire Listesi</h2>
+      <p class="desc">Daire, malik ve iletişim bilgilerini güncelleyiniz. Daire sayısı aidat hesabını doğrudan etkiler.</p>
+      <div class="tblwrap"><table id="unitTable"></table></div>
+      <button class="add-btn" id="addUnitBtn">+ Daire Ekle</button>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-yasal">
+    <div class="card legal">
+      <h2>Yasal Bilgiler — 634 Sayılı Kat Mülkiyeti Kanunu</h2>
+      <p class="desc">Bu sayfa genel bilgilendirme amaçlıdır, hukuki danışmanlık yerine geçmez. Güncel mevzuat için bir avukata veya notere danışınız.</p>
+      <h3>1) Ortak Giderlere Katılma — KMK Madde 20</h3>
+      <p>Aksi kararlaştırılmadıkça iki paylaşım usulü vardır: kapıcı, kaloriferci, bahçıvan ve bekçi gibi personel giderlerine tüm malikler eşit olarak katılır; sigorta primleri, ortak yerlerin bakım-onarım-güçlendirme giderleri, yönetici ücreti ve ortak tesislerin işletme giderlerine ise malikler arsa payı oranında katılır. Eşit paylaşım da yönetim planı veya kat malikleri kurulu kararıyla benimsenebilir.</p>
+      <p>Bir malik "kullanmıyorum" gerekçesiyle gider ödemesinden muaf tutulamaz — bağımsız bölümünü hiç kullanmasa dahi ortak alanların bakım ve işletme giderlerine katılmak zorundadır (örn. zemin kattaki bir malik asansörü kullanmasa da asansör giderine katılır).</p>
+      <h3>2) Aidat Ödenmemesi — Yaptırımlar</h3>
+      <p>Gider ve avans payının tamamını ödemeyen malik, geciktiği her ay için %5 gecikme tazminatı öder; bu oran kanunla sabittir, yönetim planıyla değiştirilemez. Yönetici veya diğer maliklerden herhangi biri ödemeyen malike karşı doğrudan icra takibi başlatabilir veya dava açabilir.</p>
+      <p>Yönetici, borcu tahsil etmek için elektrik/su kesme gibi yollara başvuramaz — bu hukuken suç teşkil eder, sadece icra takibi ve dava yoluna gidilebilir. Kiracı varsa, kiracı ödemekle yükümlü olduğu kira miktarıyla sınırlı olmak üzere ev sahibiyle birlikte aidat borcundan müşterek ve müteselsil sorumludur.</p>
+      <h3>3) Ortak Yerlerin Kullanımı — KMK Madde 4, 16, 19</h3>
+      <p>Kat malikleri ortak yerlerde arsa payları oranında kullanma hakkına sahiptir; bu ölçü özellikle kömürlük, garaj, teras, çamaşırhane gibi yerlerde geçerlidir. Ortak yerler arasında temeller, taşıyıcı elemanlar, merdivenler, asansörler ve genel kullanım alanları sayılır.</p>
+      <p>Ortak yerde acil onarım gerektiren ve mahkemece tespit edilmiş bir bozukluk varsa, bu onarımın yapılması için kat maliklerinin ayrıca rızası aranmaz.</p>
+      <h3>4) Zorunlu Karar Defterleri</h3>
+      <p>Karar Defteri (Madde 32, 36) — tek zorunlu defterdir. Kat malikleri kurulu kararları, 1'den başlayıp sırayla giden sayfa numaralı, her sayfası noter mührüyle tasdikli bir deftere yazılır; toplantıya katılan tüm malikler imzalar, karara aykırı oy verenler gerekçesini belirterek imza atar. Her takvim yılı bitiminden itibaren bir ay içinde (Ocak ayında) yönetici tarafından notere kapattırılması zorunludur. 6 daireden fazla apartmanlarda zorunludur; Dostlar Apartmanı 5 daire olduğu için teknik olarak muaf olabilir, yine de şeffaflık ve ispat açısından tutulması önerilir. Kapatılmaması hâkim tarafından tespit edilirse idari para cezası uygulanır (250-2.000 TL bandı, güncellenebilir).</p>
+      <p>İşletme Defteri (gelir-gider defteri) — KMK'da ayrı bir zorunluluk yoktur; tutulacaksa notere tasdik ettirilmeli ve yıl sonunda kapattırılmalıdır. Bu uygulamadaki gider/aidat tabloları hukuken zorunlu değildir ama şeffaflık ve belge dayanağı için şiddetle tavsiye edilir.</p>
+      <p>Denetim Defteri (Madde 41) — denetçiler tarafından tutulur; tutulmaması için kanunda cezai yaptırım öngörülmemiştir. Not: karar defterindeki kayıt bir geçerlilik şartı değil ispat şartıdır — toplantı usulüne uygun yapıldıysa karar geçerlidir, defter bunu ispatlamaya yarar.</p>
+      <h3>5) Yönetici ve Toplantı Yükümlülükleri</h3>
+      <p>Kat malikleri, anagayrimenkulün yönetimiyle ilgili olarak yılda en az bir kez toplanmak zorundadır (Madde 29). Yönetici, kat maliklerine karşı aynen bir vekil gibi sorumludur (Madde 38).</p>
+      <p>İşletme Projesi (Madde 37) — yönetici, yılın tahmini giderlerini ve her daireye düşecek avans/aidat tutarını gösteren bir işletme projesi hazırlar; bu maliklere bildirilir, 7 gün içinde itiraz edilmezse kesinleşir. 7/5/2026 tarihli 7579 sayılı Kanun ile bu maddede değişiklik yapıldı: proje artık en geç 3 ay içinde genel kurulda onaylanmak zorunda — güncel kararlarda bu değişikliği göz önünde bulundurun.</p>
+    </div>
+  </section>
+</main>
+
+<footer>Dostlar Apartmanı Aidat ve Gider Takip Sistemi — veriler bu tarayıcıda saklanır; düzenli olarak "Yedekle" ile JSON yedeği alınız.</footer>
+
+<script type="application/json" id="app-data">{"readonly":true,"savedAt":"15 Temmuz 2026"}</script>
+
+<script>
+"use strict";
+/* Sayfanın el değmemiş kaynak kodu — paylaşım kopyası üretmek için render'dan ÖNCE yakalanır */
+const PRISTINE_HTML = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+const MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const LS_KEY = "dostlarAidat_v1";
+const fmtTL = new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",minimumFractionDigits:2});
+const tl = v => fmtTL.format(v||0);
+
+function defaultYearData(){
+  return {
+    units:[
+      {no:"1", name:"Daire 1", phone:"0532 000 00 00"},
+      {no:"2", name:"Daire 2", phone:"0532 000 00 00"},
+      {no:"3", name:"Daire 3", phone:"0532 000 00 00"},
+      {no:"4", name:"Daire 4", phone:"0532 000 00 00"},
+      {no:"5", name:"Daire 5", phone:"0532 000 00 00"}
+    ],
+    categories:["Temizlik","Asansör Bakım","Elektrik","Su"],
+    expenses: MONTHS.map(()=>[500,3240,1250,250]),
+    maintenance:[
+      {name:"Asansör Ruhsat Yenileme", amount:9600, desc:"Yıllık zorunlu asansör periyodik kontrol/ruhsat ücreti"},
+      {name:"Genel Onarım İşleri", amount:0, desc:"Boya, tesisat, çatı vb. genel bakım-onarım işleri"},
+      {name:"Uydu Sistemi", amount:3500, desc:"Ortak uydu/anten sistemi bakım-yenileme"},
+      {name:"Yangın Söndürme Sistemi Kontrolü", amount:0, desc:""},
+      {name:"Diğer", amount:0, desc:""}
+    ],
+    payments:[0,1,2,3,4].map(()=>MONTHS.map(()=>false))
+  };
+}
+function defaultState(){ return {version:1, currentYear:"2026", years:{"2026": defaultYearData()}}; }
+
+/* ---- yükleme: gömülü veri (paylaşım kopyası) > localStorage > varsayılan ---- */
+let READONLY = false, state;
+(function init(){
+  let embedded = null;
+  try{ embedded = JSON.parse(document.getElementById("app-data").textContent); }catch(e){}
+  if(embedded && embedded.readonly){
+    READONLY = true;
+    state = embedded.state || defaultState();
+    document.body.classList.add("readonly");
+    document.getElementById("roBanner").style.display = "block";
+    document.getElementById("roDate").textContent = embedded.savedAt || "";
+    document.getElementById("shareBtn").style.display = "none";
+    document.getElementById("exportBtn").style.display = "none";
+    document.getElementById("importBtn").style.display = "none";
+    document.getElementById("payDesc").textContent = "Ayların ödeme durumu aşağıdadır. Toplamlar o ayın aidat tutarına göre hesaplanır.";
+  } else {
+    try{ state = JSON.parse(localStorage.getItem(LS_KEY)) || defaultState(); }
+    catch(e){ state = defaultState(); }
+    if(!state.years || !state.currentYear) state = defaultState();
+  }
+})();
+
+function Y(){ return state.years[state.currentYear]; }
+function save(){ if(!READONLY) localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+/* ---- hesaplar (Excel formülleriyle birebir) ---- */
+function maintTotal(){ return Y().maintenance.reduce((s,m)=>s+(+m.amount||0),0); }
+function monthExpTotal(m){ return Y().expenses[m].reduce((s,v)=>s+(+v||0),0); }
+function monthTotalGider(m){ return monthExpTotal(m) + maintTotal()/12; }
+function monthAidat(m){ const n = Y().units.length; return n===0 ? 0 : monthTotalGider(m)/n; }
+function unitPaidTotal(u){ return MONTHS.reduce((s,_,m)=> s + (Y().payments[u][m] ? monthAidat(m) : 0), 0); }
+function totalCollected(){ return Y().units.reduce((s,_,u)=>s+unitPaidTotal(u),0); }
+function totalExpected(){ return MONTHS.reduce((s,_,m)=>s+monthTotalGider(m),0); }
+
+/* ---- ortak yardımcılar ---- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const dis = READONLY ? "disabled" : "";
+
+function renderAll(){ renderOzet(); renderGiderler(); renderBakim(); renderAidat(); renderOdeme(); renderDaireler(); renderYears(); }
+function update(){ save(); renderAll(); }
+
+/* ---- Özet ---- */
+function renderOzet(){
+  const yearlyExp = MONTHS.reduce((s,_,m)=>s+monthExpTotal(m),0);
+  const avgAidat = MONTHS.reduce((s,_,m)=>s+monthAidat(m),0)/12;
+  const expected = totalExpected(), collected = totalCollected();
+  const rate = expected>0 ? Math.round(collected/expected*100) : 0;
+  $("statCards").innerHTML = [
+    ["Daire Sayısı", Y().units.length, ""],
+    ["Yıllık Aylık Gider", tl(yearlyExp), ""],
+    ["Bakım-Onarım Toplamı", tl(maintTotal()), ""],
+    ["Ortalama Aylık Aidat / Daire", tl(avgAidat), "accent"],
+    ["Toplam Tahsilat", tl(collected), "ok"],
+    ["Tahsilat Oranı", "%"+rate, rate>=80?"ok":""]
+  ].map(([l,v,c])=>`<div class="stat"><div class="lbl">${l}</div><div class="val ${c}">${v}</div></div>`).join("");
+}
+
+/* ---- Aylık Giderler ---- */
+function renderGiderler(){
+  const cats = Y().categories;
+  let h = "<tr><th>Ay</th>" + cats.map((c,i)=>
+      `<th class="num">${esc(c)}${READONLY?"":` <button class="icon-btn" title="Kalemi sil" onclick="delCat(${i})">✕</button>`}</th>`).join("") + "<th class='num'>Toplam</th></tr>";
+  MONTHS.forEach((mn,m)=>{
+    h += `<tr><td>${mn}</td>` + cats.map((_,c)=>
+      `<td class="num"><input type="number" min="0" step="any" value="${+Y().expenses[m][c]||0}" ${dis}
+        onchange="setExp(${m},${c},this.value)"></td>`).join("") +
+      `<td class="num"><b>${tl(monthExpTotal(m))}</b></td></tr>`;
+  });
+  h += "<tr class='total'><td>YILLIK TOPLAM</td>" + cats.map((_,c)=>
+      `<td class="num">${tl(MONTHS.reduce((s,_2,m)=>s+(+Y().expenses[m][c]||0),0))}</td>`).join("") +
+      `<td class="num">${tl(MONTHS.reduce((s,_2,m)=>s+monthExpTotal(m),0))}</td></tr>`;
+  $("expTable").innerHTML = h;
+}
+window.setExp = (m,c,v)=>{ Y().expenses[m][c] = +v||0; update(); };
+window.delCat = c=>{
+  if(!confirm(`"${Y().categories[c]}" kalemi ve tüm aylardaki tutarları silinsin mi?`)) return;
+  Y().categories.splice(c,1);
+  Y().expenses.forEach(row=>row.splice(c,1));
+  update();
+};
+
+/* ---- Bakım-Onarım ---- */
+function renderBakim(){
+  let h = "<tr><th>Gider Kalemi</th><th class='num'>Tutar</th><th>Açıklama</th>" + (READONLY?"":"<th></th>") + "</tr>";
+  Y().maintenance.forEach((it,i)=>{
+    h += `<tr>
+      <td><input type="text" value="${esc(it.name)}" ${dis} onchange="setMaint(${i},'name',this.value)"></td>
+      <td class="num"><input type="number" min="0" step="any" value="${+it.amount||0}" ${dis} onchange="setMaint(${i},'amount',this.value)"></td>
+      <td><input type="text" value="${esc(it.desc)}" ${dis} onchange="setMaint(${i},'desc',this.value)"></td>` +
+      (READONLY?"":`<td><button class="icon-btn" onclick="delMaint(${i})">✕</button></td>`) + "</tr>";
+  });
+  h += `<tr class='total'><td>TOPLAM</td><td class="num">${tl(maintTotal())}</td><td>Aidat hesabına aylık ${tl(maintTotal()/12)} olarak yansır</td>` + (READONLY?"":"<td></td>") + "</tr>";
+  $("maintTable").innerHTML = h;
+}
+window.setMaint = (i,k,v)=>{ Y().maintenance[i][k] = k==="amount" ? (+v||0) : v; update(); };
+window.delMaint = i=>{
+  if(!confirm(`"${Y().maintenance[i].name}" kalemi silinsin mi?`)) return;
+  Y().maintenance.splice(i,1); update();
+};
+
+/* ---- Aidat ---- */
+function renderAidat(){
+  let h = "<tr><th>Ay</th><th class='num'>Aylık Gider Toplamı</th><th class='num'>Bakım-Onarım Payı (Aylık)</th><th class='num'>Toplam Gider</th><th class='num'>Daire Sayısı</th><th class='num'>Daire Başı Aylık Aidat</th></tr>";
+  MONTHS.forEach((mn,m)=>{
+    h += `<tr><td>${mn}</td><td class="num">${tl(monthExpTotal(m))}</td><td class="num">${tl(maintTotal()/12)}</td>
+      <td class="num">${tl(monthTotalGider(m))}</td><td class="num">${Y().units.length}</td>
+      <td class="num"><b>${tl(monthAidat(m))}</b></td></tr>`;
+  });
+  const avg = MONTHS.reduce((s,_,m)=>s+monthAidat(m),0)/12;
+  h += `<tr class='total'><td colspan="5">YILLIK ORTALAMA</td><td class="num">${tl(avg)}</td></tr>`;
+  $("aidatTable").innerHTML = h;
+}
+
+/* ---- Ödeme Takibi ---- */
+function renderOdeme(){
+  let h = "<tr><th>Daire</th><th>Malik</th>" + MONTHS.map(m=>`<th>${m.slice(0,3)}</th>`).join("") +
+          "<th class='num'>Ödenen Ay</th><th class='num'>Toplam Ödenen</th></tr>";
+  Y().units.forEach((u,ui)=>{
+    const paid = Y().payments[ui].filter(Boolean).length;
+    h += `<tr><td>${esc(u.no)}</td><td>${esc(u.name)}</td>` +
+      MONTHS.map((_,m)=>{
+        const p = Y().payments[ui][m];
+        return `<td class="pay ${p?"yes":"no"}" title="${MONTHS[m]}: ${p?"Ödendi":"Ödenmedi"} (${tl(monthAidat(m))})"
+                 onclick="togglePay(${ui},${m})">${p?"✓":"✗"}</td>`;
+      }).join("") +
+      `<td class="num">${paid}</td><td class="num"><b>${tl(unitPaidTotal(ui))}</b></td></tr>`;
+  });
+  h += `<tr class='total'><td colspan="2">TOPLAM TAHSİLAT</td><td colspan="12"></td>
+        <td class="num">${Y().payments.flat().filter(Boolean).length}</td>
+        <td class="num">${tl(totalCollected())}</td></tr>`;
+  $("payTable").innerHTML = h;
+}
+window.togglePay = (u,m)=>{ if(READONLY) return; Y().payments[u][m] = !Y().payments[u][m]; update(); };
+
+/* ---- Daireler ---- */
+function renderDaireler(){
+  let h = "<tr><th>Daire No</th><th>Malik Adı</th><th>Telefon</th>" + (READONLY?"":"<th></th>") + "</tr>";
+  Y().units.forEach((u,i)=>{
+    h += `<tr>
+      <td><input type="text" value="${esc(u.no)}" ${dis} onchange="setUnit(${i},'no',this.value)"></td>
+      <td><input type="text" value="${esc(u.name)}" ${dis} onchange="setUnit(${i},'name',this.value)"></td>
+      <td><input type="text" value="${esc(u.phone)}" ${dis} onchange="setUnit(${i},'phone',this.value)"></td>` +
+      (READONLY?"":`<td><button class="icon-btn" onclick="delUnit(${i})">✕</button></td>`) + "</tr>";
+  });
+  $("unitTable").innerHTML = h;
+}
+window.setUnit = (i,k,v)=>{ Y().units[i][k] = v; update(); };
+window.delUnit = i=>{
+  if(!confirm(`"${Y().units[i].name}" ve ödeme kayıtları silinsin mi?`)) return;
+  Y().units.splice(i,1); Y().payments.splice(i,1); update();
+};
+
+/* ---- Yıl yönetimi ---- */
+function renderYears(){
+  const sel = $("yearSel");
+  const years = Object.keys(state.years).sort();
+  sel.innerHTML = years.map(y=>`<option value="${y}" ${y===state.currentYear?"selected":""}>${y}</option>`).join("") +
+                  (READONLY ? "" : `<option value="__new">+ Yeni Yıl…</option>`);
+}
+$("yearSel").addEventListener("change", e=>{
+  if(e.target.value === "__new"){
+    const y = prompt("Eklenecek yıl:", String(+state.currentYear+1));
+    if(y && /^\d{4}$/.test(y.trim())){
+      const yy = y.trim();
+      if(!state.years[yy]){
+        const src = Y();
+        const nd = JSON.parse(JSON.stringify(src));
+        nd.payments = nd.units.map(()=>MONTHS.map(()=>false));
+        state.years[yy] = nd;
+      }
+      state.currentYear = yy;
+    }
+  } else {
+    state.currentYear = e.target.value;
+  }
+  update();
+});
+
+/* ---- Sekmeler ---- */
+$("tabs").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active", x===b));
+  document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("active", s.id==="tab-"+b.dataset.tab));
+});
+
+/* ---- Ekleme düğmeleri ---- */
+$("addCatBtn").addEventListener("click", ()=>{
+  const n = prompt("Yeni gider kalemi adı:"); if(!n) return;
+  Y().categories.push(n.trim());
+  Y().expenses.forEach(row=>row.push(0));
+  update();
+});
+$("addMaintBtn").addEventListener("click", ()=>{
+  Y().maintenance.push({name:"Yeni Kalem", amount:0, desc:""}); update();
+});
+$("addUnitBtn").addEventListener("click", ()=>{
+  const no = String(Y().units.length+1);
+  Y().units.push({no, name:"Daire "+no, phone:""});
+  Y().payments.push(MONTHS.map(()=>false));
+  update();
+});
+if(READONLY){ ["addCatBtn","addMaintBtn","addUnitBtn"].forEach(id=>$(id).style.display="none"); }
+
+/* ---- Paylaşım kopyası / yedekleme ---- */
+function download(name, content, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content],{type}));
+  a.download = name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+}
+$("shareBtn").addEventListener("click", ()=>{
+  const payload = {readonly:true, state, savedAt:new Date().toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"})};
+  const json = JSON.stringify(payload).replace(/</g,"\\u003c");
+  const html = PRISTINE_HTML.replace(
+    /(<script type="application\/json" id="app-data">)[\s\S]*?(<\/script>)/,
+    (_,a,b)=>a+json+b);
+  download(`Dostlar_Apartmani_${state.currentYear}_Rapor.html`, html, "text/html;charset=utf-8");
+  alert("Paylaşım kopyası indirildi. Bu dosyayı WhatsApp veya e-posta ile maliklere gönderebilirsiniz; açan herkes güncel verileri görür ama değiştiremez.");
+});
+$("exportBtn").addEventListener("click", ()=>{
+  download(`Dostlar_Aidat_Yedek_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(state,null,2), "application/json");
+});
+$("importBtn").addEventListener("click", ()=>$("importFile").click());
+$("importFile").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const s = JSON.parse(r.result);
+      if(!s.years || !s.currentYear) throw new Error("format");
+      if(confirm("Mevcut veriler yedekten yüklenen verilerle DEĞİŞTİRİLECEK. Devam edilsin mi?")){
+        state = s; update();
+      }
+    }catch(err){ alert("Geçersiz yedek dosyası."); }
+    e.target.value = "";
+  };
+  r.readAsText(f);
+});
+
+renderAll();
+</script>
+</body>
+</html>
