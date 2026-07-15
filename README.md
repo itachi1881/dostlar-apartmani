@@ -1,4 +1,4 @@
-# Dostlar Apartmanı — Aidat ve Gider Takibi
+# Cihangir Apartmanı — Aidat ve Gider Takibi
 
 Kat maliklerinin apartman giderlerini şeffaf biçimde görebildiği web sayfası.
 

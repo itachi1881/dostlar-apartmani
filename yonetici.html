@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dostlar Apartmanı — Aidat ve Gider Takibi</title>
+<title>Cihangir Apartmanı — Aidat ve Gider Takibi</title>
 <style>
   :root{
     --bg:#f4f6f9; --card:#ffffff; --ink:#1e2a38; --muted:#64748b;
@@ -73,7 +73,7 @@
 
 <header>
   <div class="top">
-    <h1>Dostlar Apartmanı<small>Aidat ve Gider Takip Sistemi</small></h1>
+    <h1>Cihangir Apartmanı<small>Aidat ve Gider Takip Sistemi</small></h1>
     <div class="toolbar" id="toolbar">
       <select id="yearSel" title="Yıl seçimi"></select>
       <button class="btn primary" id="shareBtn" title="Maliklere göndermek için güncel verilerle salt okunur kopya indirir">📤 Paylaşım Kopyası İndir</button>
@@ -160,7 +160,7 @@
       <p>Kat malikleri ortak yerlerde arsa payları oranında kullanma hakkına sahiptir; bu ölçü özellikle kömürlük, garaj, teras, çamaşırhane gibi yerlerde geçerlidir. Ortak yerler arasında temeller, taşıyıcı elemanlar, merdivenler, asansörler ve genel kullanım alanları sayılır.</p>
       <p>Ortak yerde acil onarım gerektiren ve mahkemece tespit edilmiş bir bozukluk varsa, bu onarımın yapılması için kat maliklerinin ayrıca rızası aranmaz.</p>
       <h3>4) Zorunlu Karar Defterleri</h3>
-      <p>Karar Defteri (Madde 32, 36) — tek zorunlu defterdir. Kat malikleri kurulu kararları, 1'den başlayıp sırayla giden sayfa numaralı, her sayfası noter mührüyle tasdikli bir deftere yazılır; toplantıya katılan tüm malikler imzalar, karara aykırı oy verenler gerekçesini belirterek imza atar. Her takvim yılı bitiminden itibaren bir ay içinde (Ocak ayında) yönetici tarafından notere kapattırılması zorunludur. 6 daireden fazla apartmanlarda zorunludur; Dostlar Apartmanı 5 daire olduğu için teknik olarak muaf olabilir, yine de şeffaflık ve ispat açısından tutulması önerilir. Kapatılmaması hâkim tarafından tespit edilirse idari para cezası uygulanır (250-2.000 TL bandı, güncellenebilir).</p>
+      <p>Karar Defteri (Madde 32, 36) — tek zorunlu defterdir. Kat malikleri kurulu kararları, 1'den başlayıp sırayla giden sayfa numaralı, her sayfası noter mührüyle tasdikli bir deftere yazılır; toplantıya katılan tüm malikler imzalar, karara aykırı oy verenler gerekçesini belirterek imza atar. Her takvim yılı bitiminden itibaren bir ay içinde (Ocak ayında) yönetici tarafından notere kapattırılması zorunludur. 6 daireden fazla apartmanlarda zorunludur; Cihangir Apartmanı 5 daire olduğu için teknik olarak muaf olabilir, yine de şeffaflık ve ispat açısından tutulması önerilir. Kapatılmaması hâkim tarafından tespit edilirse idari para cezası uygulanır (250-2.000 TL bandı, güncellenebilir).</p>
       <p>İşletme Defteri (gelir-gider defteri) — KMK'da ayrı bir zorunluluk yoktur; tutulacaksa notere tasdik ettirilmeli ve yıl sonunda kapattırılmalıdır. Bu uygulamadaki gider/aidat tabloları hukuken zorunlu değildir ama şeffaflık ve belge dayanağı için şiddetle tavsiye edilir.</p>
       <p>Denetim Defteri (Madde 41) — denetçiler tarafından tutulur; tutulmaması için kanunda cezai yaptırım öngörülmemiştir. Not: karar defterindeki kayıt bir geçerlilik şartı değil ispat şartıdır — toplantı usulüne uygun yapıldıysa karar geçerlidir, defter bunu ispatlamaya yarar.</p>
       <h3>5) Yönetici ve Toplantı Yükümlülükleri</h3>
@@ -170,7 +170,7 @@
   </section>
 </main>
 
-<footer>Dostlar Apartmanı Aidat ve Gider Takip Sistemi — veriler bu tarayıcıda saklanır; düzenli olarak "Yedekle" ile JSON yedeği alınız.</footer>
+<footer>Cihangir Apartmanı Aidat ve Gider Takip Sistemi</footer>
 
 <script type="application/json" id="app-data">null</script>
 
@@ -425,11 +425,11 @@ $("shareBtn").addEventListener("click", ()=>{
   const html = PRISTINE_HTML.replace(
     /(<script type="application\/json" id="app-data">)[\s\S]*?(<\/script>)/,
     (_,a,b)=>a+json+b);
-  download(`Dostlar_Apartmani_${state.currentYear}_Rapor.html`, html, "text/html;charset=utf-8");
+  download(`Cihangir_Apartmani_${state.currentYear}_Rapor.html`, html, "text/html;charset=utf-8");
   alert("Paylaşım kopyası indirildi. Bu dosyayı WhatsApp veya e-posta ile maliklere gönderebilirsiniz; açan herkes güncel verileri görür ama değiştiremez.");
 });
 $("exportBtn").addEventListener("click", ()=>{
-  download(`Dostlar_Aidat_Yedek_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(state,null,2), "application/json");
+  download(`Cihangir_Aidat_Yedek_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(state,null,2), "application/json");
 });
 $("importBtn").addEventListener("click", ()=>$("importFile").click());
 $("importFile").addEventListener("change", e=>{
